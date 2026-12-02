@@ -50,7 +50,7 @@ public class PostShellFunction
     {
         var slug = ResolveSlug(req);
 
-        if (slug is null || !LinkUnfurlers.IsMatch(GetUserAgent(req)))
+        if (slug is null || StaticFileExtensions.IsMatch(slug) || !LinkUnfurlers.IsMatch(GetUserAgent(req)))
         {
             return await WriteShellAsync(req, AppShell.Html, cancellationToken);
         }

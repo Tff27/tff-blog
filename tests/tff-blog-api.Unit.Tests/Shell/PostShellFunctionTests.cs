@@ -71,6 +71,18 @@ public class PostShellFunctionTests
     }
 
     [Fact]
+    public async Task RunPostShellAsync_ForAnAssetPath_ServesThePlainShellWithoutFetchingThePost()
+    {
+        var response = await _sut.RunPostShellAsync(
+            CreateRequest(CrawlerUserAgent, slug: "cover.png"),
+            CancellationToken.None);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        ReadBody(response).Should().Be(AppShell.Html);
+        await _contentProvider.DidNotReceive().GetPostAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task RunPostShellAsync_WithoutASlug_ServesThePlainShell()
     {
         var response = await _sut.RunPostShellAsync(CreateRequest(CrawlerUserAgent, slug: null), CancellationToken.None);
