@@ -12,6 +12,7 @@ public static class StaticFileExtensions
 {
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     {
+        // Images
         ".png",
         ".jpg",
         ".jpeg",
@@ -21,27 +22,61 @@ public static class StaticFileExtensions
         ".svg",
         ".ico",
         ".bmp",
+        ".tif",
         ".tiff",
+        ".psd",
+        ".ai",
+
+        // Code and data
         ".css",
+        ".less",
         ".js",
         ".mjs",
         ".map",
         ".json",
         ".xml",
+        ".rss",
         ".txt",
+        ".dat",
         ".webmanifest",
+        ".wasm",
+
+        // Fonts
         ".woff",
         ".woff2",
         ".ttf",
         ".otf",
         ".eot",
-        ".pdf",
-        ".zip",
-        ".gz",
-        ".wasm",
+
+        // Audio and video
         ".mp3",
         ".mp4",
+        ".m4a",
+        ".m4v",
+        ".wav",
+        ".wmv",
+        ".avi",
+        ".mov",
+        ".mpg",
+        ".mpeg",
+        ".flv",
+        ".swf",
         ".webm",
+
+        // Documents
+        ".pdf",
+        ".doc",
+        ".ppt",
+        ".xls",
+
+        // Archives and installers
+        ".zip",
+        ".rar",
+        ".gz",
+        ".iso",
+        ".dmg",
+        ".exe",
+        ".torrent",
     };
 
     /// <summary>

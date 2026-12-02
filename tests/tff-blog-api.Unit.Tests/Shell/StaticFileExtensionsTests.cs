@@ -18,6 +18,20 @@ public class StaticFileExtensionsTests
     [InlineData("font.woff2")]
     [InlineData("dotnet.wasm")]
     [InlineData("article.pdf")]
+    [InlineData("styles.less")]
+    [InlineData("feed.rss")]
+    [InlineData("setup.exe")]
+    [InlineData("report.doc")]
+    [InlineData("deck.ppt")]
+    [InlineData("sheet.xls")]
+    [InlineData("backup.rar")]
+    [InlineData("image.iso")]
+    [InlineData("clip.m4v")]
+    [InlineData("design.psd")]
+    [InlineData("vector.ai")]
+    [InlineData("movie.mov")]
+    [InlineData("sound.wav")]
+    [InlineData("payload.torrent")]
     public void IsMatch_ForAnAssetExtension_ReturnsTrue(string slug)
     {
         StaticFileExtensions.IsMatch(slug).Should().BeTrue();
