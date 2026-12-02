@@ -133,18 +133,47 @@ public class PostShellBuilderTests
     [Fact]
     public void Build_WithTheClientShell_EmitsExactlyOneOfEachSocialTag()
     {
-        var result = PostShellBuilder.Build(AppShell.Html, CreatePost(), SiteUrl);
+        var result = PostShellBuilder.Build(
+            AppShell.Html,
+            CreatePost(date: new DateTime(2024, 5, 6, 8, 30, 0, DateTimeKind.Utc)),
+            SiteUrl);
 
         CountOf(result, "property=\"og:title\"").Should().Be(1);
         CountOf(result, "property=\"og:description\"").Should().Be(1);
         CountOf(result, "property=\"og:image\"").Should().Be(1);
         CountOf(result, "property=\"og:type\"").Should().Be(1);
+        CountOf(result, "property=\"article:author\"").Should().Be(1);
+        CountOf(result, "property=\"article:published_time\"").Should().Be(1);
+        CountOf(result, "name=\"author\"").Should().Be(1);
         CountOf(result, "name=\"twitter:title\"").Should().Be(1);
         CountOf(result, "name=\"twitter:description\"").Should().Be(1);
         CountOf(result, "name=\"twitter:image\"").Should().Be(1);
         CountOf(result, "name=\"twitter:card\"").Should().Be(1);
         CountOf(result, "name=\"description\"").Should().Be(1);
         CountOf(result, "rel=\"canonical\"").Should().Be(1);
+    }
+
+    [Fact]
+    public void Build_EmitsTheAuthorAndPublishedDateLinkedInReads()
+    {
+        var post = CreatePost(date: new DateTime(2024, 5, 6, 8, 30, 0, DateTimeKind.Utc));
+
+        var result = PostShellBuilder.Build(Shell, post, SiteUrl);
+
+        result.Should().Contain("<meta name=\"author\" content=\"Tiago Fonseca\" />");
+        result.Should().Contain(
+            "<meta property=\"article:author\" content=\"https://www.tiagofonseca.dev/about\" />");
+        result.Should().Contain(
+            "<meta property=\"article:published_time\" content=\"2024-05-06T08:30:00Z\" />");
+    }
+
+    [Fact]
+    public void Build_WithoutAPublishedDate_OmitsThePublishedTime()
+    {
+        var result = PostShellBuilder.Build(Shell, CreatePost(date: default), SiteUrl);
+
+        result.Should().Contain("property=\"article:author\"");
+        result.Should().NotContain("article:published_time");
     }
 
     [Fact]
@@ -169,7 +198,8 @@ public class PostShellBuilderTests
         string slug = "test-post",
         string title = "Test post",
         string? description = "A short description",
-        string image = "https://example.com/cover.png")
+        string image = "https://example.com/cover.png",
+        DateTime date = default)
     {
         return new PostModel
         {
@@ -177,6 +207,7 @@ public class PostShellBuilderTests
             Title = title,
             Description = description!,
             Image = image,
+            Date = date,
         };
     }
 }

@@ -3,6 +3,7 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using Tff.Blog.Api.Feeds;
 using Tff.Blog.Shared.Formatting;
 using Tff.Blog.Shared.Models;
 
@@ -18,6 +19,7 @@ public static class PostShellBuilder
     internal const string SiteName = "Tiago Fonseca - Blog";
     internal const string SiteNameSuffix = " - Tiago Fonseca";
     internal const string FallbackImagePath = "/images/social-card.png";
+    internal const string AuthorPath = "/about";
 
     private const string HeadClose = "</head>";
     private const string TitleOpen = "<title";
@@ -25,10 +27,12 @@ public static class PostShellBuilder
 
     /// <summary>
     /// Matches a social meta tag together with the whitespace and line break around it, so removing
-    /// the shell's static block leaves no blank lines behind.
+    /// the shell's static block leaves no blank lines behind. <c>article:*</c> and <c>author</c> are
+    /// included because the post shell emits its own: LinkedIn reads them for the author and
+    /// published-date fields, and a leftover static copy would be the first match it finds.
     /// </summary>
     private static readonly Regex SocialMetaTag = new(
-        """[ \t]*<meta\b[^>]*\b(?:property|name)\s*=\s*"(?:og|twitter):[^"]*"[^>]*>[ \t]*\r?\n?""",
+        """[ \t]*<meta\b[^>]*\b(?:property|name)\s*=\s*"(?:(?:og|twitter|article):[^"]*|author)"[^>]*>[ \t]*\r?\n?""",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>
@@ -64,6 +68,7 @@ public static class PostShellBuilder
             ? $"{root}{FallbackImagePath}"
             : post.Image;
         var url = $"{root}/post/{Uri.EscapeDataString(post.Slug ?? string.Empty)}";
+        var publishedAt = post.Date == default ? null : FeedFormatting.Rfc3339(post.Date);
 
         var withTitle = ReplaceTitle(SocialMetaTag.Replace(shell, string.Empty), title);
         var headCloseAfterTitle = withTitle.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase);
@@ -73,7 +78,14 @@ public static class PostShellBuilder
             return withTitle;
         }
 
-        var metadata = BuildMetadata(description, shareDescription, url, title, image);
+        var metadata = BuildMetadata(
+            description,
+            shareDescription,
+            url,
+            title,
+            image,
+            $"{root}{AuthorPath}",
+            publishedAt);
 
         return withTitle[..headCloseAfterTitle] + metadata + withTitle[headCloseAfterTitle..];
     }
@@ -104,7 +116,9 @@ public static class PostShellBuilder
         string shareDescription,
         string url,
         string title,
-        string image)
+        string image,
+        string authorUrl,
+        string? publishedAt)
     {
         var encodedTitle = Encode(title);
         var encodedDescription = Encode(description);
@@ -116,6 +130,7 @@ public static class PostShellBuilder
 
         AppendTag(builder, "link", "rel=\"canonical\"", $"href=\"{encodedUrl}\"");
         AppendTag(builder, "meta", $"name=\"description\"", $"content=\"{encodedDescription}\"");
+        AppendTag(builder, "meta", "name=\"author\"", $"content=\"{Encode(FeedConstants.Author)}\"");
 
         AppendTag(builder, "meta", "property=\"og:type\"", "content=\"article\"");
         AppendTag(builder, "meta", "property=\"og:site_name\"", $"content=\"{Encode(SiteName)}\"");
@@ -125,6 +140,15 @@ public static class PostShellBuilder
         AppendTag(builder, "meta", "property=\"og:description\"", $"content=\"{encodedShareDescription}\"");
         AppendTag(builder, "meta", "property=\"og:image\"", $"content=\"{encodedImage}\"");
         AppendTag(builder, "meta", "property=\"og:image:alt\"", $"content=\"{encodedTitle}\"");
+
+        // LinkedIn's Post Inspector reads the article author and publish date from these; without
+        // them a shared post previews with an empty author line and no date.
+        AppendTag(builder, "meta", "property=\"article:author\"", $"content=\"{Encode(authorUrl)}\"");
+
+        if (publishedAt is not null)
+        {
+            AppendTag(builder, "meta", "property=\"article:published_time\"", $"content=\"{publishedAt}\"");
+        }
 
         AppendTag(builder, "meta", "name=\"twitter:card\"", "content=\"summary_large_image\"");
         AppendTag(builder, "meta", "name=\"twitter:creator\"", "content=\"@tff_27\"");
