@@ -47,11 +47,11 @@ public class PostShellBuilderTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Build_WithoutACoverImage_FallsBackToTheSiteLogo(string image)
+    public void Build_WithoutACoverImage_FallsBackToTheBrandedCard(string image)
     {
         var result = PostShellBuilder.Build(Shell, CreatePost(image: image), SiteUrl);
 
-        result.Should().Contain($"{SiteUrl}/images/logo_icon.png");
+        result.Should().Contain($"{SiteUrl}/images/social-card.png");
     }
 
     [Theory]
@@ -128,6 +128,41 @@ public class PostShellBuilderTests
     public void Build_WithAnEmptyShell_ReturnsItUnchanged()
     {
         PostShellBuilder.Build(string.Empty, CreatePost(), SiteUrl).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Build_WithTheClientShell_EmitsExactlyOneOfEachSocialTag()
+    {
+        var result = PostShellBuilder.Build(AppShell.Html, CreatePost(), SiteUrl);
+
+        CountOf(result, "property=\"og:title\"").Should().Be(1);
+        CountOf(result, "property=\"og:description\"").Should().Be(1);
+        CountOf(result, "property=\"og:image\"").Should().Be(1);
+        CountOf(result, "property=\"og:type\"").Should().Be(1);
+        CountOf(result, "name=\"twitter:title\"").Should().Be(1);
+        CountOf(result, "name=\"twitter:description\"").Should().Be(1);
+        CountOf(result, "name=\"twitter:image\"").Should().Be(1);
+        CountOf(result, "name=\"twitter:card\"").Should().Be(1);
+        CountOf(result, "name=\"description\"").Should().Be(1);
+        CountOf(result, "rel=\"canonical\"").Should().Be(1);
+    }
+
+    [Fact]
+    public void Build_WithTheClientShell_ReplacesTheStaticBlockInsteadOfAppendingToIt()
+    {
+        var result = PostShellBuilder.Build(AppShell.Html, CreatePost(), SiteUrl);
+
+        result.Should().Contain("<meta property=\"og:title\" content=\"Test post\" />");
+        result.Should().NotContain("property=\"og:title\" content=\"Tiago Fonseca - Blog\"");
+        result.Should().NotContain("Articles about software engineering by Tiago Fonseca.");
+        result.Should().NotContain("/images/social-card.png");
+        result.Should().NotContain("property=\"og:image:width\"");
+        result.Should().NotContain("property=\"og:image:height\"");
+    }
+
+    private static int CountOf(string haystack, string needle)
+    {
+        return haystack.Split(needle, StringSplitOptions.None).Length - 1;
     }
 
     private static PostModel CreatePost(

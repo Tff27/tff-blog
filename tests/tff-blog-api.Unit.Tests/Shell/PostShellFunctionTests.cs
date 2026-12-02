@@ -66,7 +66,7 @@ public class PostShellFunctionTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = ReadBody(response);
         body.Should().Contain("<title>Tiago Fonseca - Blog</title>");
-        body.Should().NotContain("property=\"og:title\"");
+        body.Should().Be(AppShell.Html);
         await _contentProvider.DidNotReceive().GetPostAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 

@@ -2,6 +2,7 @@
 
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using Tff.Blog.Shared.Formatting;
 using Tff.Blog.Shared.Models;
 
@@ -16,17 +17,31 @@ public static class PostShellBuilder
 {
     internal const string SiteName = "Tiago Fonseca - Blog";
     internal const string SiteNameSuffix = " - Tiago Fonseca";
-    internal const string FallbackImagePath = "/images/logo_icon.png";
+    internal const string FallbackImagePath = "/images/social-card.png";
 
     private const string HeadClose = "</head>";
     private const string TitleOpen = "<title";
     private const string TitleClose = "</title>";
 
     /// <summary>
+    /// Matches a social meta tag together with the whitespace and line break around it, so removing
+    /// the shell's static block leaves no blank lines behind.
+    /// </summary>
+    private static readonly Regex SocialMetaTag = new(
+        """[ \t]*<meta\b[^>]*\b(?:property|name)\s*=\s*"(?:og|twitter):[^"]*"[^>]*>[ \t]*\r?\n?""",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
     /// Returns <paramref name="shell"/> with the document title replaced and the description,
     /// canonical, Open Graph and Twitter tags injected before <c>&lt;/head&gt;</c>. A shell with
     /// no <c>&lt;/head&gt;</c> is returned untouched rather than corrupted.
     /// </summary>
+    /// <remarks>
+    /// The shell is the client's real <c>index.html</c>, which carries a static <c>og:*</c> /
+    /// <c>twitter:*</c> block so that every shared URL has a branded card. That block is removed
+    /// first: unfurlers take the first matching tag they find, so appending the post's tags would
+    /// leave the site-wide title and card winning over the post's own.
+    /// </remarks>
     public static string Build(string shell, PostModel post, string siteUrl)
     {
         if (string.IsNullOrEmpty(shell))
@@ -50,7 +65,7 @@ public static class PostShellBuilder
             : post.Image;
         var url = $"{root}/post/{Uri.EscapeDataString(post.Slug ?? string.Empty)}";
 
-        var withTitle = ReplaceTitle(shell, title);
+        var withTitle = ReplaceTitle(SocialMetaTag.Replace(shell, string.Empty), title);
         var headCloseAfterTitle = withTitle.IndexOf(HeadClose, StringComparison.OrdinalIgnoreCase);
 
         if (headCloseAfterTitle < 0)
