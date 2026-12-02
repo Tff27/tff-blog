@@ -71,6 +71,26 @@ public sealed class BlogContentService : IBlogContentService
             : BlogContentResult<PostModel>.Success(post);
     }
 
+    public async Task<BlogContentResult<IReadOnlyList<PostModel>>> GetRelatedPostsAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(slug);
+
+        var result = await GetJsonAsync<List<PostModel>>(
+            ApiClientName,
+            WithPreview($"?relatedTo={Uri.EscapeDataString(slug)}"),
+            $"load posts related to '{slug}'",
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.IsNotFound
+                ? BlogContentResult<IReadOnlyList<PostModel>>.NotFound()
+                : BlogContentResult<IReadOnlyList<PostModel>>.Failure(result.ErrorMessage!);
+        }
+
+        return BlogContentResult<IReadOnlyList<PostModel>>.Success(result.Content!);
+    }
+
     public async Task<BlogContentResult<T>> GetMarkdownPageAsync<T>(
         string pageName,
         CancellationToken cancellationToken = default)

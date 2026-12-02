@@ -42,6 +42,7 @@ public class BlogFunction
             string postName = queryString["postName"];
             string sortField = queryString["sortField"];
             string sortOrder = queryString["sortOrder"];
+            string relatedTo = queryString["relatedTo"];
 
             string requestBody = await new StreamReader(req.Body).ReadToEndAsync(cancellationToken);
             var parsedBody = string.IsNullOrEmpty(requestBody)
@@ -50,12 +51,25 @@ public class BlogFunction
             postName ??= parsedBody?.PostName;
             sortField ??= parsedBody?.SortField;
             sortOrder ??= parsedBody?.SortOrder;
+            relatedTo ??= parsedBody?.RelatedTo;
 
             if (!TryResolvePreview(queryString, out var isPreview))
             {
                 _logger.LogWarning("Rejected a request with an invalid preview secret.");
 
                 return await ErrorResponse.CreateResponseAsync(req, HttpStatusCode.Unauthorized, "The preview secret is invalid.", cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(relatedTo))
+            {
+                _logger.LogInformation("Retrieve posts related to {RelatedTo}", relatedTo);
+
+                var allPosts = await _contentProvider.GetPostsAsync(isPreview, cancellationToken);
+                var relatedPosts = RelatedPostsSelector.Select(allPosts, relatedTo);
+
+                _logger.LogInformation(SuccessMessage, $"posts related to {relatedTo}");
+
+                return await SuccessResponse.CreateResponseAsync(req, HttpStatusCode.OK, relatedPosts, isPreview, cancellationToken);
             }
 
             _logger.LogInformation("Retrieve info for {PostName}", postName ?? "all posts");

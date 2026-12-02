@@ -28,6 +28,8 @@ public sealed record PostViewModel(PostModel Post)
 
     public IEnumerable<string> Tags => Post.Tags;
 
+    public string Slug => Post.Slug;
+
     public string Url => $"post/{Post.Slug}";
 
     public string IsoDate => Post.Date.ToString("O", CultureInfo.InvariantCulture);

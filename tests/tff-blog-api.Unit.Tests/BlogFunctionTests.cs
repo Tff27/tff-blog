@@ -216,6 +216,56 @@ public class BlogFunctionTests
         await _contentProvider.Received(1).GetPostAsync("my-post", true, Arg.Any<CancellationToken>());
     }
 
+    [Fact]
+    public async Task RunAsync_WithRelatedTo_ReturnsPostsRelatedToTheSlug()
+    {
+        _contentProvider.GetPostsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(CreateRelatedPosts()));
+
+        var response = await _sut.RunAsync(CreateRequest("?relatedTo=current"), CancellationToken.None);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        ReadBody(response).Select(post => post.Slug).Should().ContainInOrder("related", "newer", "newest");
+        await _contentProvider.DidNotReceive().GetPostAsync(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RunAsync_ReadsRelatedToFromJsonBody()
+    {
+        _contentProvider.GetPostsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(CreateRelatedPosts()));
+
+        var request = new TestHttpRequestData("{\"relatedTo\":\"current\"}");
+        var response = await _sut.RunAsync(request, CancellationToken.None);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        ReadBody(response).Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task RunAsync_WithUnknownRelatedTo_ReturnsEmptyList()
+    {
+        _contentProvider.GetPostsAsync(Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(CreateRelatedPosts()));
+
+        var response = await _sut.RunAsync(CreateRequest("?relatedTo=missing"), CancellationToken.None);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        ReadBody(response).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RunAsync_WithRelatedToAndPreviewSecret_RequestsDraftContent()
+    {
+        _contentProvider.GetPostsAsync(true, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(CreateRelatedPosts()));
+
+        var response = await _sut.RunAsync(CreateRequest($"?relatedTo=current&preview={PreviewSecret}"), CancellationToken.None);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        await _contentProvider.Received(1).GetPostsAsync(true, Arg.Any<CancellationToken>());
+    }
+
     private static TestHttpRequestData CreateRequest(string query = "")
     {
         return new TestHttpRequestData(url: $"http://localhost/api/BlogPosts{query}");
@@ -243,6 +293,41 @@ public class BlogFunctionTests
                 Title = "Newest",
                 Slug = "newest",
                 Date = new DateTime(2024, 3, 1, 0, 0, 0, DateTimeKind.Utc),
+            },
+        };
+    }
+
+    private static List<PostModel> CreateRelatedPosts()
+    {
+        return new List<PostModel>
+        {
+            new()
+            {
+                Title = "Current",
+                Slug = "current",
+                Date = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                Tags = ["dotnet", "blazor"],
+            },
+            new()
+            {
+                Title = "Related",
+                Slug = "related",
+                Date = new DateTime(2022, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                Tags = ["dotnet", "blazor"],
+            },
+            new()
+            {
+                Title = "Newer",
+                Slug = "newer",
+                Date = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                Tags = ["dotnet"],
+            },
+            new()
+            {
+                Title = "Newest",
+                Slug = "newest",
+                Date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                Tags = ["css"],
             },
         };
     }

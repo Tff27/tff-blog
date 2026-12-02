@@ -81,6 +81,8 @@ else
 
         <SocialShare UrlToShare="@UriHelper.Uri.ToString()" TextToShare="@postdetails.Title" />
     </article>
+
+    <RelatedPostsComponent Slug="@postdetails.Slug" />
 }
 
 @code {

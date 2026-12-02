@@ -129,6 +129,50 @@ public class BlogContentServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetRelatedPostsAsync_ReturnsPosts()
+    {
+        StubJson("/", PostsJson);
+
+        var result = await _sut.GetRelatedPostsAsync("post-one");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Content.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task GetRelatedPostsAsync_UrlEncodesTheSlug()
+    {
+        Uri? requestUri = null;
+        var handler = new CapturingHandler(uri => requestUri = uri);
+        var httpClientFactory = Substitute.For<IHttpClientFactory>();
+        httpClientFactory.CreateClient(Arg.Any<string>())
+            .Returns(new HttpClient(handler) { BaseAddress = new Uri("http://localhost/") });
+        var service = new BlogContentService(httpClientFactory, NullLogger<BlogContentService>.Instance, _navigationManager);
+
+        await service.GetRelatedPostsAsync("hello world");
+
+        requestUri.Should().NotBeNull();
+        requestUri!.Query.Should().Be("?relatedTo=hello%20world");
+    }
+
+    [Fact]
+    public async Task GetRelatedPostsAsync_WithPreviewSecret_ForwardsItAlongsideTheSlug()
+    {
+        var navigationManager = new TestNavigationManager("https://example.com/?preview=s3cret");
+        Uri? requestUri = null;
+        var handler = new CapturingHandler(uri => requestUri = uri);
+        var httpClientFactory = Substitute.For<IHttpClientFactory>();
+        httpClientFactory.CreateClient(Arg.Any<string>())
+            .Returns(new HttpClient(handler) { BaseAddress = new Uri("http://localhost/") });
+        var service = new BlogContentService(httpClientFactory, NullLogger<BlogContentService>.Instance, navigationManager);
+
+        await service.GetRelatedPostsAsync("hello world");
+
+        requestUri.Should().NotBeNull();
+        requestUri!.Query.Should().Be("?relatedTo=hello%20world&preview=s3cret");
+    }
+
+    [Fact]
     public async Task GetPostsAsync_WhenApiReturnsNotFound_ReturnsNotFound()
     {
         StubJson("/", string.Empty, HttpStatusCode.NotFound);
