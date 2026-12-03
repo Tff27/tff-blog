@@ -1,0 +1,29 @@
+.related-posts {
+    max-width: 1000px;
+    margin: clamp(3rem, 6vw, 5rem) auto 0;
+    padding-top: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--border);
+}
+
+.related-posts__heading {
+    margin-bottom: 1.5rem;
+    font-size: var(--step-2);
+}
+
+.related-posts__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+@media (min-width: 640px) {
+    .related-posts__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .related-posts__grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

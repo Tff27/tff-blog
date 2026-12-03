@@ -1,0 +1,51 @@
+@using Microsoft.Extensions.Logging
+@inject IBlogContentService ContentService
+@inject ILogger<RelatedPostsComponent> Logger
+
+@if (Posts is { Count: > 0 })
+{
+    <section class="related-posts" aria-labelledby="related-posts-heading">
+        <h2 id="related-posts-heading" class="related-posts__heading">Keep reading</h2>
+
+        <div class="related-posts__grid">
+            @foreach (var post in Posts)
+            {
+                <PostCardComponent Post="post" />
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public required string Slug { get; set; }
+
+    private IReadOnlyList<PostViewModel>? Posts { get; set; }
+
+    // Loads on its own lifecycle, so the article renders and finishes loading without waiting for
+    // this request. Related content is supplementary: a failure leaves the section hidden.
+    protected override Task OnInitializedAsync() => LoadRelatedPostsAsync();
+
+    private async Task LoadRelatedPostsAsync()
+    {
+        try
+        {
+            var result = await ContentService.GetRelatedPostsAsync(Slug);
+
+            if (result.IsSuccess)
+            {
+                Posts = (result.Content ?? []).Select(post => new PostViewModel(post)).ToList();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The component is going away; there is nothing left to render.
+        }
+        catch (Exception exception)
+        {
+            // Related content is supplementary: never let a broken related request trip the
+            // page-level ErrorBoundary and replace the article the visitor came to read.
+            Logger.LogWarning(exception, "Failed to load posts related to '{Slug}'", Slug);
+        }
+    }
+}
